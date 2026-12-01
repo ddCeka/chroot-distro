@@ -1,5 +1,15 @@
 # Changelog
 
+### v1.6.2
+
+- fix: trisquel build script
+- manjaro: bump to 20261102
+- alpine: bump to 3.24.4
+- archlinux: bump to 2026.11.01
+- update build rootfs action
+- update bootstrap script
+- update build scripts
+
 ### v1.6.1
 
 - manjaro: bump to 20260928
