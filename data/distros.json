@@ -24,13 +24,15 @@
     },
     {
       "name": "debian",
-      "version": "13.7",
+      "version": "13.8",
       "supported_arch": [
         "aarch64",
-        "arm"
+        "arm",
+        "i686",
+        "x86_64"
       ],
-      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/debian/debian-aarch64-13.7.tar.xz",
-      "arm_url": "https://github.com/ddCeka/chroot-distro/releases/download/debian/debian-arm-13.7.tar.xz"
+      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/debian/debian-aarch64-13.8.tar.xz",
+      "arm_url": "https://github.com/ddCeka/chroot-distro/releases/download/debian/debian-arm-13.8.tar.xz"
     },
     {
       "name": "fedora",
