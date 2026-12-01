@@ -5,7 +5,7 @@ dist_codename="ecne"
 bootstrap_distribution() {
 	sudo rm -f "${ROOTFS_DIR}"/trisquel-*-"${dist_version}".tar.xz
 
-	for arch in i386 arm64 armhf amd64; do
+	for arch in arm64 armhf; do
 		if should_skip_arch "$arch"; then
 			echo "[*] Skipping architecture: $(translate_arch "$arch")"
 			continue
