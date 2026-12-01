@@ -41,7 +41,7 @@ bootstrap_distribution() {
 			mount --bind /sys "${WORKDIR}/opensuse-$(translate_arch "$arch")/sys"
 			chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" zypper refresh
 			chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" zypper dup --no-confirm
-			chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" zypper install --no-confirm --force-resolution libcurl4
+			chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" zypper install --no-confirm --oldpackage --force-resolution libcurl4 -libcurl-mini4
 			chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" rpm -qa --qf '%{NAME} ' | xargs -n 1 | grep -Pv '(filesystem|gpg-pubkey)' > /tmp/opensuse-pkgs.txt
 			cat /tmp/opensuse-pkgs.txt | xargs chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" zypper install --no-confirm --force
 			chroot "${WORKDIR}/opensuse-$(translate_arch "$arch")" zypper install --no-confirm util-linux sudo
