@@ -24,15 +24,15 @@ runs:
                 zstd \
                 debootstrap
 
-              # Install missing keyrings for mmdebstrap
-              curl -L -o /tmp/mmdebstrap.deb http://ftp.us.debian.org/debian/pool/main/m/mmdebstrap/mmdebstrap_1.5.7-3_all.deb
-              sudo apt install -yq /tmp/mmdebstrap.deb || true
-              curl -L -o /tmp/keyring.deb http://ftp.us.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb
-              sudo apt install -yq /tmp/keyring.deb || true
+              # Install missing keyrings for mmdebstrap (non-fatal if mirror is unreachable)
+              if curl -fsSL --retry 3 --connect-timeout 10 -o /tmp/keyring.deb http://ftp.us.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb; then
+                sudo apt-get install -yq /tmp/keyring.deb || true
+              fi
 
-              # Trisquel keyring
-              curl -L -o /tmp/trisquelkey.deb https://archive.trisquel.org/trisquel/pool/main/t/trisquel-keyring/trisquel-keyring_2023.02.07_all.deb
-              sudo apt install -yq /tmp/trisquelkey.deb || true
+              # Trisquel keyring (non-fatal if archive.trisquel.org is unreachable)
+              if curl -fsSL --retry 3 --connect-timeout 10 -o /tmp/trisquelkey.deb https://archive.trisquel.org/trisquel/pool/main/t/trisquel-keyring/trisquel-keyring_2023.02.07_all.deb; then
+                sudo apt-get install -yq /tmp/trisquelkey.deb || true
+              fi
 
               # Register binfmt (supports both systemd-binfmt and legacy binfmt-support)
               sudo systemctl restart systemd-binfmt || sudo update-binfmts --enable
@@ -45,16 +45,14 @@ runs:
               XZ_OPT: "-T0"
           run: |
               set -e
-              # Export for the script
-              export SKIP_ARCHS="$SKIP_ARCHS"
 
-              if [ ! -f ./distro-build/${DISTRO}.sh ]; then
+              if [ ! -f "./distro-build/${DISTRO}.sh" ]; then
                  echo "Error: Recipe for ${DISTRO} not found!"
                  exit 1
               fi
 
               chmod +x bootstrap-rootfs.sh
-              sudo -E ./bootstrap-rootfs.sh ${DISTRO}
+              sudo SKIP_ARCHS="$SKIP_ARCHS" XZ_OPT="$XZ_OPT" ./bootstrap-rootfs.sh "${DISTRO}"
 
         - name: Verify
           shell: bash
