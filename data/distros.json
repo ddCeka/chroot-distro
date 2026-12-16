@@ -2,13 +2,16 @@
   "distros": [
     {
       "name": "alpine",
-      "version": "3.24.3",
+      "version": "3.25.1",
       "supported_arch": [
         "aarch64",
-        "arm"
+        "arm",
+        "i686",
+        "riscv64",
+        "x86_64"
       ],
-      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/alpine/alpine-aarch64-3.24.3.tar.xz",
-      "arm_url": "https://github.com/ddCeka/chroot-distro/releases/download/alpine/alpine-arm-3.24.3.tar.xz"
+      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/alpine/alpine-aarch64-3.25.1.tar.xz",
+      "arm_url": "https://github.com/ddCeka/chroot-distro/releases/download/alpine/alpine-arm-3.25.1.tar.xz"
     },
     {
       "name": "archlinux",
