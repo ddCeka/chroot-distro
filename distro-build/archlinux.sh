@@ -67,7 +67,7 @@ bootstrap_distribution() {
 			if [ "$bootstrap_ready" = "false" ]; then
 				curl --fail --location \
 					--output "${WORKDIR}/archlinux-x86_64.tar.zst" \
-					"https://mirror.rackspace.com/archlinux/iso/${dist_version}/archlinux-bootstrap-${dist_version}-x86_64.tar.zst"
+					"https://geo.mirror.pkgbuild.com/iso/${dist_version}/archlinux-bootstrap-${dist_version}-x86_64.tar.zst"
 
 				sudo mkdir -m 755 "${WORKDIR}/archlinux-bootstrap"
 				sudo tar -xp --strip-components=1 --acls --xattrs --xattrs-include='*' \
@@ -85,7 +85,7 @@ bootstrap_distribution() {
 					mount --bind /dev "${WORKDIR}/archlinux-bootstrap/dev"
 					mount --bind /proc "${WORKDIR}/archlinux-bootstrap/proc"
 					mount --bind /sys "${WORKDIR}/archlinux-bootstrap/sys"
-					echo 'Server = http://mirror.rackspace.com/archlinux/\$repo/os/\$arch' > \
+					echo 'Server = https://geo.mirror.pkgbuild.com/\$repo/os/\$arch' > \
 						"${WORKDIR}/archlinux-bootstrap/etc/pacman.d/mirrorlist"
 					chroot "${WORKDIR}/archlinux-bootstrap" pacman-key --init
 					chroot "${WORKDIR}/archlinux-bootstrap" pacman-key --populate
