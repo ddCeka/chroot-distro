@@ -1,4 +1,4 @@
-dist_version="3.24.4"
+dist_version="3.25.1"
 
 bootstrap_distribution() {
 	sudo rm -f "${ROOTFS_DIR}"/alpine-*.tar.xz
