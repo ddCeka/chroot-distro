@@ -1,4 +1,4 @@
-dist_version="16.0"
+dist_version="16.1"
 
 bootstrap_distribution() {
 	sudo rm -f "${ROOTFS_DIR}"/opensuse-*.tar.xz
@@ -17,9 +17,9 @@ bootstrap_distribution() {
 				jq -r ".digest"
 		)
 
-		docker pull "opensuse/leap@${digest}"
+		docker pull --platform "linux/${arch}" "opensuse/leap@${digest}"
 		docker export --output "${WORKDIR}/opensuse-dump-${arch}.tar" \
-			$(docker create "opensuse/leap@${digest}")
+			$(docker create --platform "linux/${arch}" "opensuse/leap@${digest}")
 
 		sudo rm -rf "${WORKDIR}/opensuse-$(translate_arch "$arch")"
 		sudo mkdir -m 755 "${WORKDIR}/opensuse-$(translate_arch "$arch")"
@@ -29,7 +29,15 @@ bootstrap_distribution() {
 		cat <<-EOF | sudo unshare -mpf bash -e -
 			rm -f "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/resolv.conf"
 			echo "nameserver 1.1.1.1" > "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/resolv.conf"
-			sed -i -E 's/^(rpm\.install\.excludedocs)/# \1/g' "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/zypp/zypp.conf"
+
+			if [ ! -f "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/zypp/zypp.conf" ] && [ -f "${WORKDIR}/opensuse-$(translate_arch "$arch")/usr/etc/zypp/zypp.conf" ]; then
+				mkdir -p "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/zypp"
+				cp "${WORKDIR}/opensuse-$(translate_arch "$arch")/usr/etc/zypp/zypp.conf" "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/zypp/zypp.conf"
+			fi
+			if [ -f "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/zypp/zypp.conf" ]; then
+				sed -i -E 's/^(rpm\.install\.excludedocs)/# \1/g' "${WORKDIR}/opensuse-$(translate_arch "$arch")/etc/zypp/zypp.conf"
+			fi
+
 			mount --bind /dev "${WORKDIR}/opensuse-$(translate_arch "$arch")/dev"
 			mount --bind /proc "${WORKDIR}/opensuse-$(translate_arch "$arch")/proc"
 			mount --bind /sys "${WORKDIR}/opensuse-$(translate_arch "$arch")/sys"
