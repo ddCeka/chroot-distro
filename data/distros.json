@@ -66,12 +66,11 @@
     },
     {
       "name": "opensuse",
-      "version": "16.0",
+      "version": "16.1",
       "supported_arch": [
-        "aarch64",
-        "x86_64"
+        "aarch64"
       ],
-      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/opensuse/opensuse-aarch64-16.0.tar.xz",
+      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/opensuse/opensuse-aarch64-16.1.tar.xz",
       "arm_url": ""
     },
     {
