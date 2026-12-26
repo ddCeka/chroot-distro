@@ -1,29 +1,6 @@
 #!/usr/bin/env python3
-"""
-serviced.py - Lightweight service manager for systemd .service files
-              Runs services as background processes without systemd.
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-Author     : @sabamdarif
-License    : GPL-v3
-Description: Lightweight service manager for systemd .service files
-Repository : https://github.com/ddCeka/chroot-distro
-"""
 
 from __future__ import print_function
-
 import argparse
 import datetime
 import grp
@@ -38,7 +15,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.1.8"
+VERSION = "0.1.9"
 
 SYSTEM_UNIT_PATHS = [
     "/etc/systemd/system",
@@ -61,7 +38,7 @@ USER_UNIT_PATHS = [
     "/lib/systemd/user",
 ]
 
-STATE_DIR = "/tmp/serviced"
+STATE_DIR = "/run/serviced"
 PID_DIR = os.path.join(STATE_DIR, "pids")
 LOG_DIR = os.path.join(STATE_DIR, "logs")
 STATUS_DIR = os.path.join(STATE_DIR, "status")
@@ -1177,7 +1154,7 @@ class ServiceManager:
                     parts,
                     env=env,
                     cwd=cwd,
-                    preexec_fn=preexec if (uid or gid) else None,
+                    preexec_fn=preexec if (uid is not None or gid is not None) else None,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     timeout=120,
@@ -1199,11 +1176,12 @@ class ServiceManager:
                     parts,
                     env=env,
                     cwd=cwd,
-                    preexec_fn=preexec if (uid or gid) else os.setsid,
+                    preexec_fn=preexec if (uid is not None or gid is not None) else os.setsid,
                     stdout=lf,
                     stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL,
                 )
+                lf.close()
                 return (None, proc.pid)
         except FileNotFoundError:
             log_error("Command not found: %s", parts[0])
@@ -1519,7 +1497,11 @@ class ServiceManager:
                 time.sleep(0.2)
         if pid_exists(pid):
             try:
-                os.kill(pid, signal.SIGTERM)
+                if unit.kill_mode == "control-group":
+                    pgid = os.getpgid(pid)
+                    os.killpg(pgid, signal.SIGTERM)
+                else:
+                    os.kill(pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
             except PermissionError:
@@ -2031,13 +2013,13 @@ def main():
     sub = parser.add_subparsers(dest="command")
 
     p = sub.add_parser("start")
-    p.add_argument("service", nargs="?")
+    p.add_argument("services", nargs="*")
 
     p = sub.add_parser("stop")
-    p.add_argument("service")
+    p.add_argument("services", nargs="+")
 
     p = sub.add_parser("restart")
-    p.add_argument("service")
+    p.add_argument("services", nargs="+")
 
     p = sub.add_parser("reload")
     p.add_argument("service")
@@ -2081,34 +2063,46 @@ def main():
     ensure_dirs()
 
     if args.command == "start":
-        if args.service:
-            ok = mgr.start(args.service)
-            if not VERBOSE:
-                m = "[\033[32m  OK  \033[0m]" if ok else "[\033[31mFAILED\033[0m]"
-                a = "Started" if ok else "Failed to start"
-                print("%s %s %s." % (m, a, args.service))
-            if not ok:
+        if args.services:
+            all_ok = True
+            for svc in args.services:
+                ok = mgr.start(svc)
+                if not VERBOSE:
+                    m = "[\033[32m  OK  \033[0m]" if ok else "[\033[31mFAILED\033[0m]"
+                    a = "Started" if ok else "Failed to start"
+                    print("%s %s %s." % (m, a, svc))
+                if not ok:
+                    all_ok = False
+            if not all_ok:
                 sys.exit(1)
         else:
             mgr.start_all_enabled()
 
     elif args.command == "stop":
-        ok = mgr.stop(args.service)
-        if not VERBOSE:
-            m = "[\033[32m  OK  \033[0m]" if ok else "[\033[31mFAILED\033[0m]"
-            a = "Stopped" if ok else "Failed to stop"
-            print("%s %s %s." % (m, a, args.service))
-        if not ok:
+        all_ok = True
+        for svc in args.services:
+            ok = mgr.stop(svc)
+            if not VERBOSE:
+                m = "[\033[32m  OK  \033[0m]" if ok else "[\033[31mFAILED\033[0m]"
+                a = "Stopped" if ok else "Failed to stop"
+                print("%s %s %s." % (m, a, svc))
+            if not ok:
+                all_ok = False
+        if not all_ok:
             sys.exit(1)
 
     elif args.command == "restart":
-        mgr.stop(args.service)
-        ok = mgr.start(args.service)
-        if not VERBOSE:
-            m = "[\033[32m  OK  \033[0m]" if ok else "[\033[31mFAILED\033[0m]"
-            a = "Restarted" if ok else "Failed to restart"
-            print("%s %s %s." % (m, a, args.service))
-        if not ok:
+        all_ok = True
+        for svc in args.services:
+            mgr.stop(svc)
+            ok = mgr.start(svc)
+            if not VERBOSE:
+                m = "[\033[32m  OK  \033[0m]" if ok else "[\033[31mFAILED\033[0m]"
+                a = "Restarted" if ok else "Failed to restart"
+                print("%s %s %s." % (m, a, svc))
+            if not ok:
+                all_ok = False
+        if not all_ok:
             sys.exit(1)
 
     elif args.command == "reload":

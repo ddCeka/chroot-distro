@@ -130,9 +130,9 @@ update_description() {
                     session_text="no active sessions"
                 fi
                 if [ -z "$distro_details" ]; then
-                    distro_details="[+] ${_distro_name}: ${session_text}"
+                    distro_details="${_distro_name}: ${session_text}"
                 else
-                    distro_details="${distro_details} | [+] ${_distro_name}: ${session_text}"
+                    distro_details="${distro_details} | ${_distro_name}: ${session_text}"
                 fi
             fi
         done
@@ -640,10 +640,17 @@ check_all_required_commands() {
 }
 
 chroot_distro_warn_if_unsupported_busybox() {
-    current_version=$(busybox | busybox sed -n 's/.* v\([0-9.]*\).*/\1/p' | busybox tr -d '.')
-    if [ "$current_version" -lt 1361 ]; then
+    current_version=$(busybox | busybox sed -n 's/.* v\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p')
+    [ -z "$current_version" ] && return 0
+    ver_major=$(busybox echo "$current_version" | busybox cut -d. -f1)
+    ver_minor=$(busybox echo "$current_version" | busybox cut -d. -f2)
+    ver_patch=$(busybox echo "$current_version" | busybox cut -d. -f3)
+    numeric_version=$((ver_major * 10000 + ver_minor * 100 + ver_patch))
+    if [ "$numeric_version" -lt 13601 ]; then
         msg "The installed BusyBox version ($current_version) is outdated and may cause compatibility issues."
-        msg "Upgrade to BusyBox v1.36.1 or newer for optimal performance."
+        msg "Please install BusyBox NDK v1.36.1 (recommended)."
+    elif [ "$numeric_version" -gt 13601 ]; then
+        msg "${YELLOW} WARNING: BusyBox v${current_version} detected; v1.36.1 (osm0sis NDK) is recommended.${RST}"
     fi
 }
 
@@ -2319,6 +2326,14 @@ command_unmount() {
         msg "${BRED} ERROR: distribution '${YELLOW}${distro_name}${BRED}' is not installed.${RST}"
         msg
         return 1
+    fi
+
+    if [ "${SERVICED}" = "true" ] && [ -x "${rootfs}/bin/serviced" ] && [ -d "${rootfs}/run/serviced/pids" ]; then
+        for _pidfile in "${rootfs}/run/serviced/pids"/*.service.pid; do
+            [ -f "$_pidfile" ] || continue
+            _svc_name=$(busybox basename "$_pidfile" .pid)
+            run_chroot_cmd /bin/serviced stop "$_svc_name" >/dev/null 2>&1 || true
+        done
     fi
 
     mount_tracker_file=$(get_mount_tracker_file "$distro_name")
