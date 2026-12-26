@@ -1,6 +1,6 @@
 {
-  "version": "1.7.0",
-  "versionCode": 46,
-  "zipUrl": "https://github.com/ddCeka/chroot-distro/releases/download/1.7.0/chroot-distro.zip",
+  "version": "1.7.1",
+  "versionCode": 48,
+  "zipUrl": "https://github.com/ddCeka/chroot-distro/releases/download/1.7.1/chroot-distro.zip",
   "changelog": "https://raw.githubusercontent.com/ddCeka/chroot-distro/master/CHANGELOG.md"
 }

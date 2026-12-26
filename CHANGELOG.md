@@ -1,5 +1,9 @@
 # Changelog
 
+### v1.7.1
+
+- Drop trisquel support
+
 ### v1.7.0
 
 - Wire serviced new args
