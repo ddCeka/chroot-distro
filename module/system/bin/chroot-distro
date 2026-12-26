@@ -1714,30 +1714,9 @@ command_login() {
         done
     fi
 
-    DATA_MOUNT_LINE=$(busybox awk '$2 == "/data" { print; exit }' /proc/mounts 2>/dev/null)
-    if [ -n "$DATA_MOUNT_LINE" ]; then
-        DATA_MOUNT_OPTS=$(echo "$DATA_MOUNT_LINE" | busybox awk '{print $4}')
-        DEVICE_BLOCK=$(echo "$DATA_MOUNT_LINE" | busybox awk '{print $1}')
-
-        case "$DATA_MOUNT_OPTS" in
-        *nosuid*)
-            NEW_OPTS=$(echo "$DATA_MOUNT_OPTS" | busybox sed 's/nosuid/suid/g; s/nodev/dev/g; s/noexec/exec/g')
-            NEW_OPTS="remount,${NEW_OPTS}"
-
-            if [ -n "$DEVICE_BLOCK" ]; then
-                busybox mount -o "$NEW_OPTS" "$DEVICE_BLOCK" /data 2>/dev/null || {
-                    msg "${YELLOW} WARNING: failed to enable SUID on /data (remount failed)${RST}"
-                }
-            else
-                busybox mount -o "$NEW_OPTS" /data 2>/dev/null || {
-                    msg "${YELLOW} WARNING: failed to enable SUID on /data (could not find device)${RST}"
-                }
-            fi
-            ;;
-        esac
-        unset DATA_MOUNT_OPTS NEW_OPTS
-    fi
-    unset DATA_MOUNT_LINE DEVICE_BLOCK
+    busybox mount -o remount,suid,dev,exec "${INSTALLED_ROOTFS_DIR}/${distro_name}" 2>/dev/null || {
+        msg "${YELLOW} WARNING: failed to enable SUID on chroot rootfs${RST}"
+    }
 
     [ "$make_distro_isolated" != "true" ] && safe_mount "/data" "${INSTALLED_ROOTFS_DIR}/${distro_name}/data" "$distro_name"
 
