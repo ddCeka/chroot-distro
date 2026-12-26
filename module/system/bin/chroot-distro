@@ -1207,18 +1207,22 @@ command_install() {
             busybox mkdir -p "${INSTALLED_ROOTFS_DIR:?}/${distro_name:?}/dev"
             busybox mount | busybox grep -q " on ${INSTALLED_ROOTFS_DIR:?}/${distro_name:?}/dev " || busybox mount --bind /dev "${INSTALLED_ROOTFS_DIR:?}/${distro_name:?}/dev" 2>/dev/null || true
 
-            if run_chroot_cmd /bin/sh -c "
+            if run_chroot_cmd /usr/bin/env \
+                CHROOT_NEW_USER="$new_username" \
+                CHROOT_NEW_PASS="$new_password" \
+                CHROOT_NEW_UID="$TUID" \
+                /bin/sh -c '
                     groupadd -f storage 2>/dev/null || true
                     groupadd -f wheel 2>/dev/null || true
                     groupadd -f polkitd 2>/dev/null || true
-                    useradd -m -u $TUID -g users -G wheel,polkitd,audio,video,storage,aid_inet,aid_net_raw -s \$(which bash 2>/dev/null || echo /bin/sh) '$new_username' && \
-                    cp -a /etc/skel/. /home/'$new_username'/ 2>/dev/null || true && \
-                    chown -R '$new_username':users /home/'$new_username'/ && \
-                    echo '$new_username:$new_password' | chpasswd && \
-                    mkdir -p /etc/sudoers.d && \
-                    echo '$new_username ALL=(ALL:ALL) ALL' > /etc/sudoers.d/'$new_username' && \
-                    chmod 0440 /etc/sudoers.d/'$new_username'
-                "; then
+                    useradd -m -u "$CHROOT_NEW_UID" -g users -G wheel,polkitd,audio,video,storage,aid_inet,aid_net_raw -s "$(command -v bash || echo /bin/sh)" "$CHROOT_NEW_USER" &&
+                    cp -a /etc/skel/. "/home/$CHROOT_NEW_USER/" 2>/dev/null || true &&
+                    chown -R "$CHROOT_NEW_USER:users" "/home/$CHROOT_NEW_USER/" &&
+                    printf "%s:%s\n" "$CHROOT_NEW_USER" "$CHROOT_NEW_PASS" | chpasswd &&
+                    mkdir -p /etc/sudoers.d &&
+                    printf "%s ALL=(ALL:ALL) ALL\n" "$CHROOT_NEW_USER" > "/etc/sudoers.d/$CHROOT_NEW_USER" &&
+                    chmod 0440 "/etc/sudoers.d/$CHROOT_NEW_USER"
+                '; then
                 msg "${BLUE}[${GREEN}*${BLUE}] ${CYAN}Created user '${new_username}' with UID=${TUID}${RST}"
             else
                 msg "${BLUE}[${BRED}!${BLUE}] ${YELLOW}User creation failed, you can create a user manually later${RST}"
