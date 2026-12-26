@@ -18,7 +18,7 @@ fi
 
 PROGRAM_VERSION="1.6.3"
 REPO_OWNER="ddCeka"
-PROGRAM_NAME=$(basename "$(realpath "$0")")
+PROGRAM_NAME="chroot-distro"
 TERMUX_ROOT_DIR=/data/data/com.termux
 TERMUX_FILES_DIR=${TERMUX_ROOT_DIR}/files
 TERMUX_HOME="${TERMUX_FILES_DIR}/home"
@@ -33,6 +33,7 @@ DEFAULT_PRIMARY_NAMESERVER="8.8.8.8"
 DEFAULT_SECONDARY_NAMESERVER="8.8.4.4"
 DEFAULT_PATH_ENV="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/games:/usr/games:/system/bin:/system/xbin"
 BUSYBOXPATH="$(command -v busybox 2>/dev/null)"
+[ -z "$BUSYBOXPATH" ] && { echo "ERROR: BusyBox not found" >&2; exit 1; }
 SUPPORTED_DISTRIBUTIONS="alpine archlinux debian fedora manjaro opensuse rockylinux ubuntu void kali trisquel"
 DATA_DIR="${RUNTIME_DIR}/data"
 MOUNT_DIR="${DATA_DIR}/mounts"

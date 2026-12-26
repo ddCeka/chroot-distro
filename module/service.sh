@@ -8,31 +8,14 @@ INSTALLED_ROOTFS_DIR="${RUNTIME_DIR}/installed-rootfs"
 PROP_FILE="$MODDIR/module.prop"
 PROP_BAK="$MODDIR/module.prop.bak"
 
-# Wait for boot completion
-boot_prop="$(getprop sys.boot_completed 2>/dev/null)"
-if [ -n "$boot_prop" ]; then
-	until [ "$boot_prop" = "1" ]; do
-		sleep 1
-		boot_prop="$(getprop sys.boot_completed 2>/dev/null)"
-	done
-fi
+# Wait for boot completion (Magisk v23+ compatible)
+until [ "$(getprop sys.boot_completed 2>/dev/null)" = "1" ]; do
+	sleep 1
+done
 
 BUSYBOXPATH="$(command -v busybox 2>/dev/null)"
 [ -z "$BUSYBOXPATH" ] && exit 1
 busybox() { "$BUSYBOXPATH" "$@"; }
-
-if [ -d "${RUNTIME_DIR}/data" ]; then
-	for distro_data in "${RUNTIME_DIR}/data"/*; do
-		if [ -d "$distro_data" ]; then
-			[ "$(basename "$distro_data")" = "mounts" ] && continue
-			session_file="${distro_data}/sessions"
-			if [ -f "$session_file" ]; then
-				# Reset session count on boot
-				rm -f "$session_file"
-			fi
-		fi
-	done
-fi
 
 update_description() {
 	installed_count=0
@@ -42,7 +25,6 @@ update_description() {
 	installed_distros=""
 	string=""
 
-	# Count installed distributions
 	if [ -d "$INSTALLED_ROOTFS_DIR" ]; then
 		for distro_dir in "$INSTALLED_ROOTFS_DIR"/*; do
 			if [ -d "$distro_dir" ] && [ -e "$distro_dir/etc" ]; then
@@ -57,9 +39,8 @@ update_description() {
 		done
 	fi
 
-	# Check mounted distributions and active sessions
-	if [ -d "${RUNTIME_DIR}/data" ]; then
-		for distro_data in "${RUNTIME_DIR}/data"/*; do
+	if [ -d "$DATA_DIR" ]; then
+		for distro_data in "$DATA_DIR"/*; do
 			[ ! -d "$distro_data" ] && continue
 			distro_name=$(basename "$distro_data")
 			[ "$distro_name" = "mounts" ] && continue
@@ -72,7 +53,7 @@ update_description() {
 				is_mounted=1
 			fi
 
-			session_file="${RUNTIME_DIR}/data/${distro_name}/sessions"
+			session_file="${DATA_DIR}/${distro_name}/sessions"
 			if [ -f "$session_file" ]; then
 				sessions=$(cat "$session_file" 2>/dev/null || echo "0")
 				if echo "$sessions" | busybox grep -qE '^[0-9]+$'; then
@@ -82,7 +63,6 @@ update_description() {
 
 			if [ $is_mounted -eq 1 ]; then
 				mounted_count=$((mounted_count + 1))
-
 				if [ -z "$mounted_distros" ]; then
 					mounted_distros="$distro_name"
 				else
@@ -98,50 +78,39 @@ update_description() {
 				fi
 
 				if [ -z "$distro_details" ]; then
-					distro_details="📦 ${distro_name}: ${session_text}"
+					distro_details="[+] ${distro_name}: ${session_text}"
 				else
-					distro_details="${distro_details} \\n 📦 ${distro_name}: ${session_text}"
+					distro_details="${distro_details} | [+] ${distro_name}: ${session_text}"
 				fi
 			fi
 		done
 	fi
 
 	if [ $installed_count -eq 0 ]; then
-		string="Status: No distros installed 📦"
+		string="Status: No distros installed"
 	elif [ $mounted_count -eq 0 ]; then
 		if [ $installed_count -eq 1 ]; then
-			string="Status: ${installed_count} distro installed, none active 💤 \\n Installed: ${installed_distros}"
+			string="Status: ${installed_count} distro installed, none active | Installed: ${installed_distros}"
 		else
-			string="Status: ${installed_count} distros installed, none active 💤 \\n Installed: ${installed_distros}"
+			string="Status: ${installed_count} distros installed, none active | Installed: ${installed_distros}"
 		fi
 	else
 		if [ $mounted_count -eq 1 ]; then
-			main_status="Status: ${mounted_count}/${installed_count} is activated 🚀 | Mounted: ${mounted_distros}"
+			main_status="Status: ${mounted_count}/${installed_count} active | Mounted: ${mounted_distros}"
 		else
-			main_status="Status: ${mounted_count}/${installed_count} are activated 🚀 | Mounted: ${mounted_distros}"
+			main_status="Status: ${mounted_count}/${installed_count} active | Mounted: ${mounted_distros}"
 		fi
-		string="${main_status} \\n ${distro_details}"
+		string="${main_status} | ${distro_details}"
 	fi
 
-	if ! grep -q "^id=" "$PROP_FILE"; then
-		[ -f "$PROP_BAK" ] && cp "$PROP_BAK" "$PROP_FILE"
+	if ! busybox grep -q "^id=" "$PROP_FILE" 2>/dev/null; then
+		[ -f "$PROP_BAK" ] && busybox cp -f "$PROP_BAK" "$PROP_FILE"
 	fi
 
 	escaped=$(printf '%s' "$string" | busybox sed 's/[\/&\\]/\\&/g')
 	busybox sed -i "s/^description=.*/description=${escaped}/" "$PROP_FILE"
 }
-rm -f "${RUNTIME_DIR}/data"/*/sessions "${MOUNT_DIR}"/*/mount.points
-update_description
 
-# # Configure network for chroot environments
-# # Enable ping for all users
-# if [ -w /proc/sys/net/ipv4/ping_group_range ]; then
-# 	echo '0 2147483647' >/proc/sys/net/ipv4/ping_group_range 2>/dev/null
-# fi
-#
-# # Enable USB device authorization if available
-# if [ -w /sys/module/usbcore/parameters/authorized_default ]; then
-# 	echo 1 >/sys/module/usbcore/parameters/authorized_default 2>/dev/null
-# fi
-#
+rm -f "${DATA_DIR}"/*/sessions "${MOUNT_DIR}"/*/mount.points
+update_description
 exit 0
