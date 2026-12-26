@@ -63,6 +63,10 @@ if command -v busybox >/dev/null 2>&1; then
 fi
 # Remove the entire runtime directory
 ui_print "- Removing runtime directory: $RUNTIME_DIR"
+if grep -q " ${INSTALLED_ROOTFS_DIR}/" /proc/mounts 2>/dev/null; then
+	ui_print "! Active mounts detected under $INSTALLED_ROOTFS_DIR. Reboot and remove manually."
+	exit 1
+fi
 rm -rf "$RUNTIME_DIR"
 
 ui_print "- Module data removal completed"
