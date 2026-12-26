@@ -21,6 +21,19 @@ BUSYBOXPATH="$(command -v busybox 2>/dev/null)"
 [ -z "$BUSYBOXPATH" ] && exit 1
 busybox() { "$BUSYBOXPATH" "$@"; }
 
+if [ -d "${RUNTIME_DIR}/data" ]; then
+	for distro_data in "${RUNTIME_DIR}/data"/*; do
+		if [ -d "$distro_data" ]; then
+			[ "$(basename "$distro_data")" = "mounts" ] && continue
+			session_file="${distro_data}/sessions"
+			if [ -f "$session_file" ]; then
+				# Reset session count on boot
+				rm -f "$session_file"
+			fi
+		fi
+	done
+fi
+
 update_description() {
 	installed_count=0
 	mounted_count=0
@@ -117,24 +130,8 @@ update_description() {
 	escaped=$(printf '%s' "$string" | busybox sed 's/[\/&\\]/\\&/g')
 	busybox sed -i "s/^description=.*/description=${escaped}/" "$PROP_FILE"
 }
+rm -f "${RUNTIME_DIR}/data"/*/sessions "${MOUNT_DIR}"/*/mount.points
 update_description
-
-# Clean up stale session files on boot (if exist)
-# This ensures session counts are accurate after reboots
-# if you rebbot then all the distro will be unmounted
-# that's why we should do this
-if [ -d "${RUNTIME_DIR}/data" ]; then
-	for distro_data in "${RUNTIME_DIR}/data"/*; do
-		if [ -d "$distro_data" ]; then
-			[ "$(basename "$distro_data")" = "mounts" ] && continue
-			session_file="${distro_data}/sessions"
-			if [ -f "$session_file" ]; then
-				# Reset session count on boot
-				rm -f "$session_file"
-			fi
-		fi
-	done
-fi
 
 # # Configure network for chroot environments
 # # Enable ping for all users
