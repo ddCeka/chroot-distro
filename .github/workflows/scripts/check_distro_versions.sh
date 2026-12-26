@@ -121,34 +121,6 @@ fetch_ubuntu() {
 	[ -n "$last_version" ] && [ -n "$last_dist" ] && echo "${last_version}|${last_dist}"
 }
 
-fetch_trisquel() {
-	# Parse Trisquel archive dists directory for codenames, then check
-	# each Release file for Version to find the latest.
-	local page
-	page=$(fetch_url "https://archive.trisquel.org/trisquel/dists/") || return 0
-	# Get base codenames (exclude -updates, -security, -backports, sugar-*)
-	# Only consider codenames that were modified in the last 2 years (recent entries)
-	local codenames
-	codenames=$(echo "$page" | grep -oP 'href="\K[a-z]+(?=/")' |
-		grep -v 'updates' | grep -v 'security' | grep -v 'backports' | grep -v 'sugar' |
-		sort -u)
-	[ -z "$codenames" ] && return 0
-
-	local best_version="" best_codename=""
-	for codename in $codenames; do
-		local release_info version
-		release_info=$(fetch_url "https://archive.trisquel.org/trisquel/dists/${codename}/Release") || continue
-		version=$(echo "$release_info" | grep -oP '^Version:\s*\K\S+' | head -1)
-		if [ -n "$version" ]; then
-			if [ -z "$best_version" ] || [ "$(printf '%s\n%s' "$best_version" "$version" | sort -V | tail -1)" = "$version" ]; then
-				best_version="$version"
-				best_codename="$codename"
-			fi
-		fi
-	done
-	[ -n "$best_version" ] && [ -n "$best_codename" ] && echo "${best_version}|${best_codename}"
-}
-
 check_updates() {
 	if [ ! -d "$DISTRO_BUILD_DIR" ]; then
 		echo "Error: $DISTRO_BUILD_DIR not found." >&2
@@ -180,7 +152,6 @@ check_updates() {
 		void) upstream_version=$(fetch_void) ;;
 		debian) upstream_version=$(fetch_debian) ;;
 		ubuntu) upstream_version=$(fetch_ubuntu) ;;
-		trisquel) upstream_version=$(fetch_trisquel) ;;
 		*)
 			echo "Warning: No upstream checker for $distro_name, skipping" >&2
 			continue

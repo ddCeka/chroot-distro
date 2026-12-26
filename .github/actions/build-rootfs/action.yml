@@ -29,11 +29,6 @@ runs:
                 sudo apt-get install -yq /tmp/keyring.deb || true
               fi
 
-              # Trisquel keyring (non-fatal if archive.trisquel.org is unreachable)
-              if curl -fsSL --retry 3 --connect-timeout 10 -o /tmp/trisquelkey.deb https://archive.trisquel.org/trisquel/pool/main/t/trisquel-keyring/trisquel-keyring_2023.02.07_all.deb; then
-                sudo apt-get install -yq /tmp/trisquelkey.deb || true
-              fi
-
               # Register binfmt (supports both systemd-binfmt and legacy binfmt-support)
               sudo systemctl restart systemd-binfmt || sudo update-binfmts --enable
 

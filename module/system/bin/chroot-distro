@@ -41,7 +41,7 @@ for _bb in /system/xbin/busybox /system/bin/busybox /data/adb/magisk/busybox /da
 done
 [ -z "$BUSYBOXPATH" ] && BUSYBOXPATH="$(command -v busybox 2>/dev/null)"
 
-SUPPORTED_DISTRIBUTIONS="alpine archlinux debian fedora manjaro opensuse rockylinux ubuntu void kali trisquel"
+SUPPORTED_DISTRIBUTIONS="alpine archlinux debian fedora manjaro opensuse rockylinux ubuntu void kali"
 DATA_DIR="${RUNTIME_DIR}/data"
 MOUNT_DIR="${DATA_DIR}/mounts"
 DISTROS_JSON="${DATA_DIR}/distros.json"
@@ -549,20 +549,6 @@ get_distro_info() {
     "rockylinux")
         distro_setup() {
             busybox echo ""
-        }
-        ;;
-    "trisquel")
-        distro_setup() {
-            sed -i -E 's/#[[:space:]]?(en_US.UTF-8[[:space:]]+UTF-8)/\1/g' ./etc/locale.gen
-            mkdir -p ./etc/needrestart/conf.d
-            cat >./etc/needrestart/conf.d/99-chroot-distro.conf <<-EOF
-				\$nrconf{restart} = 'a';
-				\$nrconf{kernelhints} = 0;
-				\$nrconf{ucodehints} = 0;
-				\$nrconf{interpscan} = 0;
-			EOF
-
-            run_chroot_cmd DEBIAN_FRONTEND=noninteractive dpkg-reconfigure locales
         }
         ;;
     "void")
