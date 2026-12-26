@@ -182,7 +182,7 @@ increment_session() {
     fi
 
     new_count=$((current_count + 1))
-    busybox echo "$new_count" >>"$session_file"
+    busybox echo "$new_count" >"$session_file"
     update_description
 }
 
@@ -211,7 +211,7 @@ decrement_session() {
         return 0
     else
         new_count=$((current_count - 1))
-        busybox echo "$new_count" >>"$session_file"
+        busybox echo "$new_count" >"$session_file"
         update_description
         return 1
     fi
