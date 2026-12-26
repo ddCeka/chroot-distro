@@ -24,9 +24,12 @@ ver_patch=$(echo "$current_version" | cut -d. -f3)
 numeric_version=$((ver_major * 10000 + ver_minor * 100 + ver_patch))
 
 if [ "$numeric_version" -lt 13601 ]; then
-    ui_print "! Installed BusyBox ($current_version) is outdated."
-    ui_print "! Upgrade to BusyBox v1.36.1 or newer."
-    abort "! Installation aborted due to outdated BusyBox version"
+    ui_print "! BusyBox $current_version is unsupported."
+    ui_print "! Please install BusyBox NDK v1.36.1 (recommended)."
+    abort "! Installation aborted"
+elif [ "$numeric_version" -gt 13601 ]; then
+    ui_print "! Warning: BusyBox $current_version detected."
+    ui_print "! v1.36.1 (osm0sis NDK) is recommended for best compatibility."
 fi
 
 ui_print "- BusyBox version $current_version detected - Compatible!"

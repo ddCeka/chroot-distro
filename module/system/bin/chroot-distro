@@ -32,14 +32,22 @@ INSTALLED_ROOTFS_DIR="${RUNTIME_DIR}/installed-rootfs"
 DEFAULT_PRIMARY_NAMESERVER="8.8.8.8"
 DEFAULT_SECONDARY_NAMESERVER="8.8.4.4"
 DEFAULT_PATH_ENV="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/games:/usr/games:/system/bin:/system/xbin"
-BUSYBOXPATH="$(command -v busybox 2>/dev/null)"
-[ -z "$BUSYBOXPATH" ] && { echo "ERROR: BusyBox not found" >&2; exit 1; }
+
+for _bb in /system/xbin/busybox /system/bin/busybox /data/adb/magisk/busybox /data/adb/ksu/bin/busybox; do
+    if [ -x "$_bb" ]; then
+        BUSYBOXPATH="$_bb"
+        break
+    fi
+done
+[ -z "$BUSYBOXPATH" ] && BUSYBOXPATH="$(command -v busybox 2>/dev/null)"
+
 SUPPORTED_DISTRIBUTIONS="alpine archlinux debian fedora manjaro opensuse rockylinux ubuntu void kali trisquel"
 DATA_DIR="${RUNTIME_DIR}/data"
 MOUNT_DIR="${DATA_DIR}/mounts"
 DISTROS_JSON="${DATA_DIR}/distros.json"
 MODDIR_DATA="${MODDIR}/data"
 MODDIR_DISTROS_JSON="${MODDIR_DATA}/distros.json"
+[ "${JSONIFY:-}" = "true" ] && JOSINIFY="true"
 SETTINGS_CONF="${DATA_DIR}/settings.conf"
 
 if [ -f "${SETTINGS_CONF}" ]; then
@@ -122,27 +130,27 @@ update_description() {
                     session_text="no active sessions"
                 fi
                 if [ -z "$distro_details" ]; then
-                    distro_details="📦 ${_distro_name}: ${session_text}"
+                    distro_details="[+] ${_distro_name}: ${session_text}"
                 else
-                    distro_details="${distro_details} | 📦 ${_distro_name}: ${session_text}"
+                    distro_details="${distro_details} | [+] ${_distro_name}: ${session_text}"
                 fi
             fi
         done
     fi
 
     if [ $installed_count -eq 0 ]; then
-        string="Status: No distros installed 📦"
+        string="Status: No distros installed"
     elif [ $mounted_count -eq 0 ]; then
         if [ $installed_count -eq 1 ]; then
-            string="Status: ${installed_count} distro installed, none active 💤 | Installed: ${installed_distros}"
+            string="Status: ${installed_count} distro installed, none active | Installed: ${installed_distros}"
         else
-            string="Status: ${installed_count} distros installed, none active 💤 | Installed: ${installed_distros}"
+            string="Status: ${installed_count} distros installed, none active | Installed: ${installed_distros}"
         fi
     else
         if [ $mounted_count -eq 1 ]; then
-            main_status="Status: ${mounted_count}/${installed_count} is activated 🚀 | Mounted: ${mounted_distros}"
+            main_status="Status: ${mounted_count}/${installed_count} is activated | Mounted: ${mounted_distros}"
         else
-            main_status="Status: ${mounted_count}/${installed_count} are activated 🚀 | Mounted: ${mounted_distros}"
+            main_status="Status: ${mounted_count}/${installed_count} are activated | Mounted: ${mounted_distros}"
         fi
         string="${main_status} | ${distro_details}"
     fi
