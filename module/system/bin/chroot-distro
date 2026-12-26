@@ -1215,22 +1215,19 @@ command_install() {
             busybox mkdir -p "${INSTALLED_ROOTFS_DIR:?}/${distro_name:?}/dev"
             busybox mount | busybox grep -q " on ${INSTALLED_ROOTFS_DIR:?}/${distro_name:?}/dev " || busybox mount --bind /dev "${INSTALLED_ROOTFS_DIR:?}/${distro_name:?}/dev" 2>/dev/null || true
 
-            if run_chroot_cmd /usr/bin/env \
-                CHROOT_NEW_USER="$new_username" \
-                CHROOT_NEW_PASS="$new_password" \
-                CHROOT_NEW_UID="$TUID" \
-                /bin/sh -c '
+            # shellcheck disable=SC2016
+            if run_chroot_cmd /bin/sh -c '
                     groupadd -f storage 2>/dev/null || true
                     groupadd -f wheel 2>/dev/null || true
                     groupadd -f polkitd 2>/dev/null || true
-                    useradd -m -u "$CHROOT_NEW_UID" -g users -G wheel,polkitd,audio,video,storage,aid_inet,aid_net_raw -s "$(command -v bash || echo /bin/sh)" "$CHROOT_NEW_USER" &&
-                    cp -a /etc/skel/. "/home/$CHROOT_NEW_USER/" 2>/dev/null || true &&
-                    chown -R "$CHROOT_NEW_USER:users" "/home/$CHROOT_NEW_USER/" &&
-                    printf "%s:%s\n" "$CHROOT_NEW_USER" "$CHROOT_NEW_PASS" | chpasswd &&
+                    useradd -m -u "$3" -g users -G wheel,polkitd,audio,video,storage,aid_inet,aid_net_raw -s "$(command -v bash || echo /bin/sh)" "$1" &&
+                    cp -a /etc/skel/. "/home/$1/" 2>/dev/null || true &&
+                    chown -R "$1:users" "/home/$1/" &&
+                    printf "%s:%s\n" "$1" "$2" | chpasswd &&
                     mkdir -p /etc/sudoers.d &&
-                    printf "%s ALL=(ALL:ALL) ALL\n" "$CHROOT_NEW_USER" > "/etc/sudoers.d/$CHROOT_NEW_USER" &&
-                    chmod 0440 "/etc/sudoers.d/$CHROOT_NEW_USER"
-                '; then
+                    printf "%s ALL=(ALL:ALL) ALL\n" "$1" > "/etc/sudoers.d/$1" &&
+                    chmod 0440 "/etc/sudoers.d/$1"
+                ' _ "$new_username" "$new_password" "$TUID"; then
                 msg "${BLUE}[${GREEN}*${BLUE}] ${CYAN}Created user '${new_username}' with UID=${TUID}${RST}"
             else
                 msg "${BLUE}[${BRED}!${BLUE}] ${YELLOW}User creation failed, you can create a user manually later${RST}"
