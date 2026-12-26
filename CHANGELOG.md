@@ -1,5 +1,22 @@
 # Changelog
 
+### v1.7.0
+
+- Wire serviced new args
+- Pass the values as positional parameters
+- Add busybox guard check
+- Don't break termux SSH key
+- Remount only the chroot rootfs
+- Safe password passing in install
+- Add magisk legacy compat
+- Add mount guard on uninstall
+- Remove mount point on boot
+- Fix session file overwrite
+- Refactor chroot-distro script
+- archlinux: update links
+- Update build workflow
+- archlinux: bump to 2026.12.01
+
 ### v1.6.2
 
 - fix: trisquel build script
