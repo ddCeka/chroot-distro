@@ -15,15 +15,13 @@
     },
     {
       "name": "archlinux",
-      "version": "2026.11.01",
+      "version": "2026.12.01",
       "supported_arch": [
         "aarch64",
-        "arm",
-        "i686",
-        "x86_64"
+        "arm"
       ],
-      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/archlinux/archlinux-aarch64-2026.11.01.tar.xz",
-      "arm_url": "https://github.com/ddCeka/chroot-distro/releases/download/archlinux/archlinux-arm-2026.11.01.tar.xz"
+      "aarch64_url": "https://github.com/ddCeka/chroot-distro/releases/download/archlinux/archlinux-aarch64-2026.12.01.tar.xz",
+      "arm_url": "https://github.com/ddCeka/chroot-distro/releases/download/archlinux/archlinux-arm-2026.12.01.tar.xz"
     },
     {
       "name": "debian",
