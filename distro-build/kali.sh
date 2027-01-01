@@ -1,4 +1,4 @@
-dist_version="2026.3"
+dist_version="2026.4"
 
 bootstrap_distribution() {
 	sudo rm -f "${ROOTFS_DIR}"/kali-*.tar.xz
